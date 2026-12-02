@@ -63,20 +63,55 @@ pip install -r requirements.txt
 | Exp 7 sparse/noisy feedback | `python experiments/exp7_feedback.py` | ~10 min | exp7_feedback.csv |
 | Exp 8 proxy error, non-monotonic drift | `python experiments/exp8_robustness.py` | ~15 min | exp8a_proxy_error.csv, exp8b_rw_drift.csv |
 | Exp 9 scalability (8–64 QPUs) | `python experiments/exp9_scalability.py` | ~60 min | exp9_scalability.csv |
-| Exp 10 held-out families and devices | `python experiments/exp10_generalization.py` | ~5 min | exp10a_*.csv, exp10b_device_holdout.csv |
+| Exp 10 held-out families; transfer to a reduced device fleet | `python experiments/exp10_generalization.py` | ~5 min | exp10a_*.csv, exp10b_device_holdout.csv |
 | Tune for the strict family hold-out | `python experiments/tune.py --target dahs --algo-split train --cut-model cut_model_trainfam.json --out theta_algo_train_strict.json` | ~5 min | theta_algo_train_strict.json |
 | Exp 10c strict family hold-out | `python experiments/exp10_generalization.py strict` | ~1 min | exp10c_algo_holdout_strict.csv |
 | Exp 11 forgetting factor λ | `python experiments/exp11_lambda.py` | ~20 min | exp11_lambda.csv |
 | Exp 12 delayed and costly feedback | `python experiments/exp12_feedback_cost.py` | ~15 min | exp12_feedback_cost.csv |
 | Exp 13 error in the cut model; uncertainty margin z | `python experiments/exp13_cut_mismatch.py` | ~12 min | exp13_cut_mismatch.csv |
 | Extra statistics | `python experiments/extra_stats.py` | ~2 min | extra_stats.json |
+| Exp 15 feedback censoring, estimator variants, per-device accuracy (Tables 14–15) | `python experiments/exp15_feedback_censoring.py` | ~16 min | exp15_censoring_runs.csv, exp15_censoring_devices.csv, exp15_obs_bins.csv, exp15_pred_bins.csv, exp15_censoring.json |
+| Exp 16 decoherence term scaled by 0, 0.5, 1, 2 (Table 16) | `python experiments/exp16_decoherence.py` | ~22 min | exp16_decoherence.csv/.json |
+| Non-inferiority of cut execution (Section 6.5) | `python experiments/cut_noninferiority.py` | seconds | cut_noninferiority.json |
 | Paired tests (seed-level bootstrap, Wilcoxon, Holm) | `python experiments/report.py` | seconds | *_paired.csv, report.txt |
-| Figures | `python make_figures.py` | seconds | results/figs/*.png |
+| Figures | `python make_figures.py` | seconds | results/figs/*.png and 600-dpi TIFF copies in results/figs/tiff600/ |
 
-`run_all.sh` runs the tuning and experiment steps in order. Per-job result files
+`run_all.sh` runs the tuning and experiment steps in order, from the shipped cut
+model; `run_cut_validation.sh` reruns the 70 reconstruction runs that calibrate it
+(~1.5 h). `run_extra_experiments.sh` runs only the experiments added in
+version 1.1 (Exp 15, Exp 16, non-inferiority test). Per-job result files
 (`results/*_jobs.pkl`) are not included; run Exp 1 before Exp 6. Tuned weights
 (`results/theta*.json`, `results/pg_weights.json`) and the calibrated cut model
-(`results/cut_model.json`) are included.
+(`results/cut_model.json`) are included. Logs of the runs that produced the
+shipped results are in `logs/`.
+
+## Checking that a rerun gives the same results
+All runs use fixed seeds, so a rerun gives the same numbers as the shipped
+`results/`, except wall-clock times (decision times, tuning and reconstruction
+seconds), which depend on the machine.
+```
+cp -r results results_reference
+bash run_all.sh                          # about 4-5 h on 2 cores; ends with the comparison
+python experiments/compare_results.py    # results_reference/ vs results/
+```
+`compare_results.py` matches rows by scheduler and setting, compares every value
+to 1e-9 and skips timing fields.
+
+## Additions in version 1.1
+* `qcs/config.py`: two options with defaults that leave every earlier result
+  unchanged: `dec_scale` (scales the decoherence term of the ESP model, Exp 16)
+  and `fb_log` (records every feedback observation and ESP prediction, Exp 15).
+* `qcs/schedulers.py`: two estimator variants for Exp 15, `DAHS-WINSOR` (keeps an
+  observation with r <= 0 at the lower clip) and `DAHS-RATIO` (censoring-free
+  weighted least squares on r). The default DAHS estimator is unchanged; its
+  feedback update now returns a status code used only for logging.
+* `results/theta_tuned_utility.json` and `results/pg_weights.json` were
+  regenerated with the current library (`logs/baseline_retune.log`), and the
+  experiments whose tables contain TUNED-UTILITY or PG-LINEAR were rerun
+  (`rerun_baseline_dependent.sh`, `logs/rerun_baseline_dependent.log`).
+* The non-inferiority margin (0.01 in Q) of `cut_noninferiority.py` was fixed
+  before the test was computed but after the per-circuit results were known, so
+  the test is post hoc (exploratory).
 
 ## Reproducing the cutting validation
 1. `python data/build_data.py` (circuit-device library, if not present).

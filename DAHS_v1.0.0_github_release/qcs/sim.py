@@ -130,6 +130,9 @@ class Sim:
         # device calibration, broker arrivals, background load per device,
         # fidelity-feedback noise, and the scheduler's own randomness
         tabs = [t for t in self.lib["devices"] if t["name"] not in cfg.exclude_devices]
+        if cfg.dec_scale != 1.0:   # scale the decoherence term: dur/T2 -> dec_scale * dur/T2
+            tabs = [dict(t, t2=(t["t2"] / cfg.dec_scale if cfg.dec_scale > 0 else np.full_like(t["t2"], np.inf)))
+                    for t in tabs]
         fleet = [(t, r) for r in range(cfg.fleet_factor) for t in tabs]
         nd = len(fleet)
         ss = np.random.SeedSequence(seed).spawn(5 + nd)
@@ -143,6 +146,8 @@ class Sim:
                       and any(k not in cfg.exclude_devices for k in c["dev"])]
         self._merr = {}
         self.dec_times = []
+        self.fblog = []    # feedback observations (cfg.fb_log)
+        self.predlog = []  # ESP predictions of placed jobs (cfg.fb_log)
         self.qlen = []
         cm = Path(__file__).resolve().parents[1] / "results" / cfg.cut_model_file
         self.cut_cal = json.loads(cm.read_text()) if cm.exists() else None
@@ -200,6 +205,12 @@ class Sim:
                 g_true *= self.model_error(job.circ, dev.key, round(fp["dur"], 12))
             f_true = math.exp(g_true + dec)
             job.logf += g_true + dec
+            if self.cfg.fb_log and hasattr(self.sched, "k_hat") and job.measured:
+                g_pub0, _ = esp_logs(fp, dev.pub[d], dev.tab, 1.0)
+                kh = self.sched.k_hat(self, dev.idx)
+                g_pred, _ = esp_logs(fp, dev.pub[d], dev.tab, math.exp(min(700.0, kh * age / 24.0)))
+                self.predlog.append((dev.idx, age, g_pub0, dec, f_true, math.exp(g_pub0 + dec),
+                                     math.exp(g_pred + dec), dev.log_mult(d, age), kh, dev.kappa))
             # feedback to the broker: noisy observation of the achieved fidelity
             # (e.g. from known-answer checks), delivered with probability fb_prob;
             # the broker knows the published gate/readout log-success and the
@@ -210,7 +221,8 @@ class Sim:
                 uses_fb = getattr(self.sched, "correct", False) and not getattr(self.sched, "oracle", False)
                 if uses_fb and self.cfg.fb_probe_cost > 0:   # device time of the probe run(s) that produce feedback
                     svc = svc * (1.0 + self.cfg.fb_probe_cost)
-                self.push(self.now + svc + 3600.0 * self.cfg.fb_delay_h, "fb", (dev, age, g_pub, dec, min(obs, 0.999999)))
+                self.push(self.now + svc + 3600.0 * self.cfg.fb_delay_h, "fb",
+                          (dev, age, g_pub, dec, min(obs, 0.999999), obs, f_true, dev.log_mult(d, age)))
         dev.cur_end = self.now + svc
         if self.now >= self.cfg.warmup_h * 3600.0:   # busy time inside the measured window
             dev.busy_s = getattr(dev, "busy_s", 0.0) + svc
@@ -290,7 +302,12 @@ class Sim:
                             job.end, job.fid = t + self.recon_time(rec, job.shots), self.cut_quality(job.logf, rec, true=True)
                 self.start_next(dev)
             elif kind == "fb":
-                self.sched.feedback(self, *data)
+                status = self.sched.feedback(self, *data[:5])
+                if self.cfg.fb_log:
+                    dev = data[0]
+                    self.fblog.append((t, dev.idx, data[1], data[2], data[3], data[4], data[5], data[6], data[7],
+                                       status, self.sched.k_hat(self, dev.idx) if hasattr(self.sched, "k_hat") else 0.0,
+                                       dev.kappa))
         return self.summary()
 
     def dispatch(self, job):

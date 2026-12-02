@@ -8,6 +8,16 @@ import matplotlib.pyplot as plt
 RES = Path(__file__).resolve().parent / "results"; FIG = RES / "figs"; FIG.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.grid": True, "grid.alpha": 0.3,
                      "figure.dpi": 300, "savefig.bbox": "tight"})
+# every figure is also written as a 600-dpi TIFF (journal submission format) to results/figs/tiff600/
+import matplotlib.figure
+_savefig = matplotlib.figure.Figure.savefig
+def _save_both(self, fname, *a, **k):
+    _savefig(self, fname, *a, **k)
+    p = Path(fname)
+    if p.suffix == ".png":
+        (FIG / "tiff600").mkdir(exist_ok=True)
+        _savefig(self, FIG / "tiff600" / (p.stem + ".tiff"), dpi=600, pil_kwargs={"compression": "tiff_lzw"})
+matplotlib.figure.Figure.savefig = _save_both
 COL = {"DAHS": "#0072B2", "GREEDY-UTILITY": "#E69F00", "FID-THRESHOLD": "#009E73",
        "BEST-FIDELITY": "#D55E00", "LEAST-BUSY": "#CC79A7", "MIN-TIME": "#56B4E9", "RANDOM": "#999999",
        "DAHS-NO-CORRECTION": "#882255", "DAHS-ORACLE-DRIFT": "#000000", "DAHS-NO-CUT": "#8c564b",
@@ -21,7 +31,7 @@ def sweep(csv, key, xlabel, fname, metrics=("utility", "mean_F", "mean_T_min"), 
     m, s = g[list(metrics)].mean(), g[list(metrics)].std()
     fig, ax = plt.subplots(1, len(metrics), figsize=(2.3 * len(metrics), 2.2))
     for i, met in enumerate(metrics):
-        for sch in d.scheduler.unique():
+        for sch in sorted(d.scheduler.unique()):   # fixed order: CSV row order varies between parallel runs
             x = sorted(d[key].unique()); y = [m.loc[(v, sch), met] for v in x]; e = [s.loc[(v, sch), met] for v in x]
             ax[i].errorbar(x, y, yerr=e, label=sch, color=COL.get(sch), marker=MK.get(sch), ms=3, lw=1, capsize=2)
         ax[i].set_xlabel(xlabel); ax[i].set_ylabel((labels or {}).get(met, met))
@@ -83,7 +93,7 @@ def scalability():
             ("mean_T_min", "Mean turnaround (min)"), ("mean_queue", "Mean jobs in queues")]
     fig, ax = plt.subplots(1, 4, figsize=(9.2, 2.2))
     for i, (met, lab) in enumerate(mets):
-        for sch in d.scheduler.unique():
+        for sch in sorted(d.scheduler.unique()):   # fixed order: CSV row order varies between parallel runs
             g = d[d.scheduler == sch].groupby("qpus")[met]
             ax[i].errorbar(g.mean().index, g.mean().values, yerr=g.std().values, label=sch, color=COL.get(sch), marker=MK.get(sch), ms=3, lw=1, capsize=2)
         ax[i].set_xscale("log", base=2); ax[i].set_xticks([8, 16, 32, 64]); ax[i].set_xticklabels(["8", "16", "32", "64"])

@@ -82,13 +82,21 @@ class DAHS:
     DEFAULT = (1.0, 0.0, 0.98, 0.0)
     K_MIN, K_MAX = -1.0, 3.0
 
-    def __init__(self, theta=None, correct=True, cut=True, oracle=False):
+    def __init__(self, theta=None, correct=True, cut=True, oracle=False, estimator="log"):
         self.theta = tuple(theta) if theta is not None else self.DEFAULT
         self.correct, self.cut, self.oracle = correct, cut, oracle
+        # estimator: "log"     default; observations with r <= 0 are discarded (safeguard ii)
+        #            "winsor"  bounded variant: r <= 0 is kept at the lower clip y = -1 instead of discarded
+        #            "ratio"   censoring-free variant: weighted Gauss-Newton least squares on r itself
+        #                      (model r = exp(k x), weight g_pub^2), no logarithm and no discarding
+        self.estimator = estimator
+
+    RATIO_PRIOR = 0.05 * 0.25   # same prior strength as S_xx(0) = 0.05, scaled by a typical g_pub^2 of 0.25
 
     def reset(self, sim):
         n = len(sim.devs)
         self.sxx = np.full(n, 0.05); self.sxy = np.zeros(n)
+        self.ra = np.full(n, self.RATIO_PRIOR); self.rk = np.zeros(n)
 
     def k_hat(self, sim, i):
         if self.oracle:
@@ -96,6 +104,8 @@ class DAHS:
         if not self.correct:
             return 0.0
         # safeguard: clip to a plausible range of staleness rates
+        if self.estimator == "ratio":
+            return float(min(max(self.rk[i], self.K_MIN), self.K_MAX))
         return float(min(max(self.sxy[i] / self.sxx[i], self.K_MIN), self.K_MAX))
 
     def f_hat(self, sim, fp, dev, t_start):
@@ -141,19 +151,31 @@ class DAHS:
         return best
 
     def feedback(self, sim, dev, age, g_pub, dec, obs):
+        """Returns what happened to the observation (used only for logging)."""
         if not self.correct or self.oracle:
-            return
+            return "unused"
         lam = self.theta[2]
         if not (0 < obs < 1 and g_pub < -1e-6):
-            return
+            return "drop_i"
         r = (math.log(obs) - dec) / g_pub      # ~ multiplier on published error rates
-        if r <= 0:
-            return
         x = age / 24.0
-        y = min(max(math.log(r), -1.0), 3.0)
         i = dev.idx
+        if self.estimator == "ratio":
+            k = self.rk[i]; e = math.exp(min(50.0, k * x)); J = x * e; w = g_pub * g_pub
+            self.ra[i] = lam * self.ra[i] + w * J * J
+            self.rk[i] = min(max(k + w * J * (r - e) / self.ra[i], self.K_MIN), self.K_MAX)
+            return "used"
+        if r <= 0:
+            if self.estimator != "winsor":
+                return "drop_ii"
+            y, st = -1.0, "winsor"
+        else:
+            y = math.log(r)
+            st = "clip_iii" if (y < -1.0 or y > 3.0) else "used"
+            y = min(max(y, -1.0), 3.0)
         self.sxx[i] = lam * self.sxx[i] + x * x
         self.sxy[i] = lam * self.sxy[i] + x * y
+        return st
 
 
 class PGLinear:
@@ -223,6 +245,8 @@ def make(name, theta=None, extra=None):
         "DAHS-NO-CUT": lambda: DAHS(theta, cut=False),
         "DAHS-ORACLE-DRIFT": lambda: DAHS(theta, oracle=True),
         "DAHS-ORACLE-PATH": lambda: DAHS(theta, oracle="path"),
+        "DAHS-WINSOR": lambda: DAHS(theta, estimator="winsor"),
+        "DAHS-RATIO": lambda: DAHS(theta, estimator="ratio"),
         "TUNED-UTILITY": lambda: DAHS((extra or {}).get("tuned_utility"), correct=False, cut=False),
         "PG-LINEAR": lambda: PGLinear((extra or {}).get("pg_w")),
     }[name]

@@ -49,4 +49,8 @@ class Config:
     cut_model_file: str = "cut_model.json"        # fitted cut model: ground truth of the simulator
     cut_model_pred_file: str = None               # model the broker predicts with (None = the same file)
     cut_model: str = "calibrated"  # "calibrated" from reconstruction runs, or optimistic "product" of fragment ESPs
+    # additional experiments (defaults leave every earlier result unchanged)
+    dec_scale: float = 1.0         # multiplies the decoherence term sum(dur/T2) of the ESP model everywhere
+                                   # (simulator truth, published estimate and broker); 0 removes it
+    fb_log: bool = False           # record every feedback observation and every placed job's ESP prediction
 
