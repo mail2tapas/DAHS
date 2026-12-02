@@ -48,9 +48,12 @@ class Config:
     cut_eff_true_delta: float = 0.0  # shift of the TRUE cut efficiency eta; the broker still predicts with the fit
     cut_model_file: str = "cut_model.json"        # fitted cut model: ground truth of the simulator
     cut_model_pred_file: str = None               # model the broker predicts with (None = the same file)
-    cut_model: str = "calibrated"  # "calibrated" from reconstruction runs, or optimistic "product" of fragment ESPs
+    cut_model: str = "calibrated"  # "calibrated" from reconstruction runs, optimistic "product" of fragment ESPs,
+                                   # or "eta1": eta = 1 with the fitted reconstruction time and range rule kept
     # additional experiments (defaults leave every earlier result unchanged)
     dec_scale: float = 1.0         # multiplies the decoherence term sum(dur/T2) of the ESP model everywhere
                                    # (simulator truth, published estimate and broker); 0 removes it
+    rec_floor_s: float = 0.0       # minimum classical reconstruction time of a cut job (s), applied to the
+                                   # simulator and the broker; 0 = the clipped linear fit of Eq. (5)
     fb_log: bool = False           # record every feedback observation and every placed job's ESP prediction
 

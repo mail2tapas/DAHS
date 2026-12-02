@@ -247,6 +247,8 @@ class Sim:
         cal = self.cut_cal if true else self.cut_pred
         if not true and rec.get("cut_nsub", 12) > cal.get("nsub_max", float("inf")):
             return 0.0   # the broker does not cut outside the calibrated range of sub-experiment counts
+        if self.cfg.cut_model == "eta1":   # eta = 1 (no quality loss), range rule and reconstruction time kept (Exp. 18)
+            return min(1.0, f)
         x = math.log10(rec.get("cut_nsub", 12))
         eff = cal["c0"] - cal["c1"] * x
         if true:
@@ -261,7 +263,7 @@ class Sim:
         (shots x 9^q), fitted on the reconstruction runs (data/cut_cost.py)."""
         if self.cut_cal is None or self.cfg.cut_model == "product":
             return 0.0
-        return max(0.0, self.cut_cal["r0"] + self.cut_cal["r1"] * shots * rec["cut_overhead"] / 1e6)
+        return max(self.cfg.rec_floor_s, self.cut_cal["r0"] + self.cut_cal["r1"] * shots * rec["cut_overhead"] / 1e6)
 
     def run(self):
         cfg = self.cfg
@@ -331,6 +333,13 @@ class Sim:
                 fp = rec["frag"][k]["dev"][dev.key]
                 self.enqueue(dev, ("part", self.run_time(job, fp, ov), job, fp))
 
+    def _lowshot_share(self, J):
+        """Share of finished cut jobs whose fitted reconstruction time r0 + r1 x is <= 0 (clipped region of Eq. 5)."""
+        C = [j for j in J if j.mode == "cut"]
+        if not C or self.cut_cal is None:
+            return 0.0
+        return float(np.mean([self.cut_cal["r0"] + self.cut_cal["r1"] * j.shots * self.circs[j.circ]["cut_overhead"] / 1e6 <= 0 for j in C]))
+
     def summary(self):
         J = [j for j in self.jobs if j.measured and j.end is not None]
         F = np.array([j.fid for j in J]); T = np.array([j.end - j.arr for j in J])
@@ -351,6 +360,7 @@ class Sim:
             throughput_per_h=len(J) / max(1e-9, self.cfg.hours - self.cfg.warmup_h),
             mean_queue=float(np.mean(self.qlen)) if self.qlen else 0.0,
             util=[min(1.0, getattr(d, "busy_s", 0.0) / ((self.cfg.hours - self.cfg.warmup_h) * 3600.0)) for d in self.devs],
+            cut_lowshot_share=self._lowshot_share(J),
             cut_eligible_share=float(np.mean(["frag" in self.circs[j.circ] for j in J])),
             algo=[self.circs[j.circ]["algo"] for j in J],
             width=np.array([self.circs[j.circ]["width"] for j in J]))

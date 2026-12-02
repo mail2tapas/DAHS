@@ -47,6 +47,8 @@ pip install -r requirements.txt
 | Calibrated cut model (fit on five-run means) | `python data/cut_cost.py fit` | seconds | cut_model.json |
 | Cross-validation of the cut model; training-family model | `python experiments/cut_model_cv.py` | seconds | cut_model_cv.json, exp_cut_repeats_summary.csv, cut_model_trainfam.json |
 | Sensitivity of the scheduler to the reconstruction-time fit (Exp. 14) | `python experiments/exp14_trec_sensitivity.py` | ~10 min | exp14_trec_sensitivity.csv/.json |
+| Minimum reconstruction time 0.10, 1 and 10 s (zero-cost region of Eq. 5, Exp. 17) | `python experiments/exp17_rec_floor.py` | ~15 min | exp17_rec_floor.csv/.json, exp17_rec_floor_nocut.csv |
+| Cut efficiency eta = 1 with the reconstruction time kept (Exp. 18) | `python experiments/exp18_eta_one.py` | ~5 min | exp18_eta_one.csv/.json |
 | Reproducibility check of the 70 reconstruction runs | see step 6 below; `python experiments/verify_cut_repeats.py` | ~1 h on two cores | cut_repeats_verification.json, cut_model_verify.json |
 | Tune DAHS (GWO seeds 0, 1, 2) | `python experiments/tune.py --target dahs --gwo-seed 0 --out theta.json` (and `--gwo-seed 1/2 --out theta_gwo1/2.json`) | ~5 min each | theta.json, theta_gwo1.json, theta_gwo2.json |
 | Tune TUNED-UTILITY baseline | `python experiments/tune.py --target tuned_utility --out theta_tuned_utility.json` | ~3 min | theta_tuned_utility.json |
@@ -66,6 +68,7 @@ pip install -r requirements.txt
 | Exp 10 held-out families; transfer to a reduced device fleet | `python experiments/exp10_generalization.py` | ~5 min | exp10a_*.csv, exp10b_device_holdout.csv |
 | Tune for the strict family hold-out | `python experiments/tune.py --target dahs --algo-split train --cut-model cut_model_trainfam.json --out theta_algo_train_strict.json` | ~5 min | theta_algo_train_strict.json |
 | Exp 10c strict family hold-out | `python experiments/exp10_generalization.py strict` | ~1 min | exp10c_algo_holdout_strict.csv |
+| Exp 10d symmetric family hold-out: TUNED-UTILITY tuned on the training families | `python experiments/tune.py --target tuned_utility --algo-split train --out theta_tuned_utility_algo_train.json` then `python experiments/exp10d_tuned_family_holdout.py` | ~10 min + seconds | theta_tuned_utility_algo_train.json, exp10d_tuned_family_holdout.csv/.json |
 | Exp 11 forgetting factor λ | `python experiments/exp11_lambda.py` | ~20 min | exp11_lambda.csv |
 | Exp 12 delayed and costly feedback | `python experiments/exp12_feedback_cost.py` | ~15 min | exp12_feedback_cost.csv |
 | Exp 13 error in the cut model; uncertainty margin z | `python experiments/exp13_cut_mismatch.py` | ~12 min | exp13_cut_mismatch.csv |
@@ -74,7 +77,7 @@ pip install -r requirements.txt
 | Exp 16 decoherence term scaled by 0, 0.5, 1, 2 (Table 16) | `python experiments/exp16_decoherence.py` | ~22 min | exp16_decoherence.csv/.json |
 | Non-inferiority of cut execution (Section 6.5) | `python experiments/cut_noninferiority.py` | seconds | cut_noninferiority.json |
 | Paired tests (seed-level bootstrap, Wilcoxon, Holm) | `python experiments/report.py` | seconds | *_paired.csv, report.txt |
-| Figures | `python make_figures.py` | seconds | results/figs/*.png and 600-dpi TIFF copies in results/figs/tiff600/ |
+| Figures | `python make_figures.py` | seconds | results/figs/*.png and 800-dpi TIFF copies in results/figs/tiff800/ |
 
 `run_all.sh` runs the tuning and experiment steps in order, from the shipped cut
 model; `run_cut_validation.sh` reruns the 70 reconstruction runs that calibrate it

@@ -44,7 +44,7 @@ def _one(args):
                utility=r["utility"], cut_share=r["cut_share"], unfinished=r["unfinished"],
                long_wait_share=r["long_wait_share"], decision_ms=r["decision_ms"],
                decision_p99_ms=r["decision_p99_ms"], throughput_per_h=r["throughput_per_h"],
-               mean_queue=r["mean_queue"], cut_eligible_share=r["cut_eligible_share"],
+               mean_queue=r["mean_queue"], cut_eligible_share=r["cut_eligible_share"], cut_lowshot_share=r.get("cut_lowshot_share", 0.0),
                mean_util=float(np.mean(r["util"])), max_util=float(np.max(r["util"])))
     for i, u in enumerate(r["util"][:8]):
         row[f"util_d{i}"] = u

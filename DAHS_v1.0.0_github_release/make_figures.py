@@ -8,15 +8,15 @@ import matplotlib.pyplot as plt
 RES = Path(__file__).resolve().parent / "results"; FIG = RES / "figs"; FIG.mkdir(parents=True, exist_ok=True)
 plt.rcParams.update({"font.family": "serif", "font.size": 9, "axes.grid": True, "grid.alpha": 0.3,
                      "figure.dpi": 300, "savefig.bbox": "tight"})
-# every figure is also written as a 600-dpi TIFF (journal submission format) to results/figs/tiff600/
+# every figure is also written as a 800-dpi TIFF (journal submission format) to results/figs/tiff800/
 import matplotlib.figure
 _savefig = matplotlib.figure.Figure.savefig
 def _save_both(self, fname, *a, **k):
     _savefig(self, fname, *a, **k)
     p = Path(fname)
     if p.suffix == ".png":
-        (FIG / "tiff600").mkdir(exist_ok=True)
-        _savefig(self, FIG / "tiff600" / (p.stem + ".tiff"), dpi=600, pil_kwargs={"compression": "tiff_lzw"})
+        (FIG / "tiff800").mkdir(exist_ok=True)
+        _savefig(self, FIG / "tiff800" / (p.stem + ".tiff"), dpi=800, pil_kwargs={"compression": "tiff_lzw"})
 matplotlib.figure.Figure.savefig = _save_both
 COL = {"DAHS": "#0072B2", "GREEDY-UTILITY": "#E69F00", "FID-THRESHOLD": "#009E73",
        "BEST-FIDELITY": "#D55E00", "LEAST-BUSY": "#CC79A7", "MIN-TIME": "#56B4E9", "RANDOM": "#999999",
