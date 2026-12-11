@@ -1,0 +1,32 @@
+OK  best of 11 policies at broker load 0.5                     DAHS
+OK  best of 11 policies at broker load 1                       DAHS
+OK  best of 11 policies at broker load 2                       DAHS
+OK  best of 7 policies at background load 0.6                  DAHS
+OK  best of 7 policies at background load 0.8                  DAHS
+OK  best of 7 policies at background load 1                    DAHS
+OK  best of 7 policies at background load 1.1                  DAHS
+OK  best of 7 policies at background load 1.2                  DAHS
+Table 5: DAHS − TUNED-UTILITY, load 1 [95% CI]             0.008 [0.007, 0.009]
+FEEDBACK-UTILITY − TUNED-UTILITY, load 1                   0.0033
+DAHS-NO-CUT − FEEDBACK-UTILITY, default                    0.0000 [−0.0002, 0.0002]
+cutting contribution DAHS − DAHS-NO-CUT                    0.0046 [0.0043, 0.0050]
+DAHS − FEEDBACK-UTILITY, load 1                            0.0046 [0.0042, 0.0050]
+DAHS-NO-CUT − FEEDBACK-UTILITY, kappa_max 2                0.0014 [0.0011, 0.0019]
+staleness correction DAHS − NO-CORRECTION, kappa_max 2     0.0173 [0.0139, 0.0209]
+FEEDBACK-UTILITY − TUNED-UTILITY, kappa_max 2              0.0158
+feedback share of the no-cut gain, kappa_max 2             92%
+DAHS-NO-CUT − FEEDBACK-UTILITY, load 2                     0.0033
+DAHS-NO-CUT − FEEDBACK-UTILITY, feedback on 5% of jobs     0.0066 [0.0049, 0.0084]
+DAHS cut share, load 1                                     6.5%
+waits > 10 min, DAHS vs GREEDY-UTILITY                     1.6% against 5.5%
+waits > 10 min, BEST-FIDELITY                              59% of jobs waiting
+mean turnaround BEST-FIDELITY → DAHS                       from 35.7 to 1.7 min
+ESP cost vs BEST-FIDELITY                                  1.6 percentage points
+mean turnaround gain vs GREEDY-UTILITY                     0.96 min shorter
+P95 turnaround gain vs GREEDY-UTILITY                      3.7 min shorter
+Table 5/6 mean utility, FEEDBACK-UTILITY                   0.4035
+Table 5/6 mean utility, DAHS-NO-CUT                        0.4035
+Exp 19: correction gain at kappa_max 2, causal rule        0.01734
+mean decision time of DAHS, load 1                         0.23 ms
+
+30 of 30 headline values computed
