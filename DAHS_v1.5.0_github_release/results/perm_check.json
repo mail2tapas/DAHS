@@ -1,0 +1,68 @@
+{
+ "comparisons": 1242,
+ "disagreements": 6,
+ "utility_comparisons": 270,
+ "utility_disagreements": 2,
+ "disagreeing": [
+  {
+   "experiment": "exp2_load",
+   "group": "0.6",
+   "reference": "DAHS",
+   "baseline": "FID-THRESHOLD",
+   "metric": "p95_T_min",
+   "diff": "0.49628606278598664",
+   "holm_wilcoxon": "0.079925537109375",
+   "holm_perm": "0.022439775602243976"
+  },
+  {
+   "experiment": "exp2_load",
+   "group": "1.1",
+   "reference": "FEEDBACK-UTILITY",
+   "baseline": "DAHS-NO-CUT",
+   "metric": "utility",
+   "diff": "0.0002669420645247278",
+   "holm_wilcoxon": "0.05316925048828125",
+   "holm_perm": "0.025449745502544974"
+  },
+  {
+   "experiment": "exp11_lambda",
+   "group": "k1.0",
+   "reference": "DAHS",
+   "baseline": "DAHS-LAMBDA-0.9",
+   "metric": "mean_T_min",
+   "diff": "0.008262582188169654",
+   "holm_wilcoxon": "0.0641326904296875",
+   "holm_perm": "0.034019659803401964"
+  },
+  {
+   "experiment": "exp11_lambda",
+   "group": "k2.0",
+   "reference": "DAHS",
+   "baseline": "DAHS-LAMBDA-0.9",
+   "metric": "mean_F",
+   "diff": "-0.00019987611925651182",
+   "holm_wilcoxon": "0.03833770751953125",
+   "holm_perm": "0.15761842381576185"
+  },
+  {
+   "experiment": "exp12_feedback_cost",
+   "group": "1.0_0.0_1.0",
+   "reference": "DAHS",
+   "baseline": "DAHS-NO-CORRECTION",
+   "metric": "mean_F",
+   "diff": "-0.004127206020131125",
+   "holm_wilcoxon": "0.0758514404296875",
+   "holm_perm": "0.04291957080429196"
+  },
+  {
+   "experiment": "exp20_drift_mismatch",
+   "group": "step_k2.0",
+   "reference": "DAHS",
+   "baseline": "FEEDBACK-UTILITY",
+   "metric": "utility",
+   "diff": "0.0027729784334628695",
+   "holm_wilcoxon": "0.08969497680664062",
+   "holm_perm": "0.03640963590364096"
+  }
+ ]
+}
